@@ -1,0 +1,24 @@
+name: Build and release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyinstaller mss opencv-python-headless numpy
+      - name: Write version and repo name
+        shell: bash
+        run: printf 'VERSION = "%s"\nREPO = "%s"\n' "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" > build_info.py
+      - run: pyinstaller --onefile --name PurpleClicker app.py
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/PurpleClicker.exe --generate-notes
